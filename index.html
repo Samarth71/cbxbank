@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CRBank – JEE Main 2027 Summary Card</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234a45d6'/%3E%3Cpath d='M0 20h32v4a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8z' fill='%232563eb'/%3E%3Ccircle cx='23' cy='26' r='3' fill='%23fff'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fc;color:#0f172a;font-family:Inter,system-ui,sans-serif}
+.wrap{max-width:860px;margin:auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.brand{font-weight:800;font-size:22px;color:#4338ca;margin-right:auto}
+button,label.btn{font:600 14px Inter,system-ui,sans-serif;border:1px solid #dbe3f3;background:#fff;color:#0f172a;border-radius:99px;padding:10px 16px;cursor:pointer}
+.dark{background:#0f172a!important;color:#fff!important}
+button:focus-visible,label:focus-within,input:focus{outline:2px solid #4f46e5}
+#drop{display:block;margin-top:24px;background:#fff;border:2px dashed #a5b4fc;border-radius:24px;padding:56px 20px;text-align:center;cursor:pointer}
+#drop.over{background:#eef2ff}
+#status{text-align:center;color:#4338ca;min-height:20px}
+#card{background:#fff;border-radius:28px;padding:32px;margin-top:8px}
+h1{text-align:center;margin:8px 0;font-size:34px}.sub{text-align:center;color:#64748b;margin:0 0 24px}
+h2{font-size:15px;color:#64748b;margin:28px 0 12px}
+.two,.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.box{background:#f8faff;border:1px solid #e0e7ff;border-radius:18px;padding:18px;text-align:center}
+.box span{color:#4338ca;font-weight:600;font-size:13px}
+input{width:100%;border:0;background:transparent;font:600 16px Inter,system-ui,sans-serif;color:#0f172a;padding:2px 0}
+.box input{text-align:center;font-size:26px;font-weight:800}
+.grid{background:#f9fafc;border-radius:18px;padding:22px}
+.grid label{font-size:12px;color:#64748b}
+#thumb{display:block;max-width:100%;max-height:260px;margin:auto;border:2px solid #c7d2fe;border-radius:14px;cursor:zoom-in}
+.note{font-size:12px;color:#64748b;text-align:center;margin-top:20px}
+#zoom{position:fixed;inset:0;background:#020617ee;overflow:auto;z-index:9;padding:64px 12px 12px}
+#zoom img{display:block;margin:auto;max-width:100%;cursor:zoom-in;background:#fff}
+#zoom img.big{max-width:none;width:220%;cursor:zoom-out}
+#close{position:fixed;top:12px;right:12px}
+.doc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid #e0e7ff;border-radius:14px;padding:8px;margin-bottom:8px}.doc img{width:64px;height:46px;object-fit:cover;cursor:zoom-in}.doc b{flex:1;min-width:120px;font-size:14px;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:560px){.two,.grid{grid-template-columns:1fr}#card{padding:18px}h1{font-size:27px}}
+@media print{@page{size:A4;margin:8mm}body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}header,#status,#drop,#zoom,#docsBox{display:none!important}.wrap{padding:0}#card{padding:0}.two,.grid{grid-template-columns:1fr 1fr}.grid{padding:14px;gap:8px}h2{margin:14px 0 8px}#thumb{max-height:300px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="brand">CRBank</div>
+ <label class="btn">Upload slip<input id="file" type="file" multiple accept="application/pdf,image/*" hidden></label>
+ <span id="actions" hidden>
+  <button class="dark" id="mini">Download mini card</button>
+  <button id="png">Download full card</button>
+  <button id="share">Share card</button>
+  <button id="link">Copy share link</button>
+  <button id="orig">Download slip</button>
+  <button class="dark" onclick="print()">Print / Save PDF</button>
+ </span>
+</header>
+<label id="drop" for="file"><b>Drop your admit card or city intimation slip here</b><br><br>PDF, JPG or PNG. Your file is not uploaded anywhere.</label>
+<p id="status" role="status"></p>
+<main id="card" hidden>
+ <h1>Exam Summary Card</h1>
+ <p class="sub">JEE (Main) 2027</p>
+ <div class="two">
+  <div class="box"><span>Date of examination</span><input data-k="date" aria-label="Exam date"></div>
+  <div class="box"><span>City of examination</span><input data-k="city" aria-label="City"><input data-k="state" aria-label="State" style="font-size:14px;font-weight:400"></div>
+ </div>
+ <h2>Candidate profile</h2>
+ <div class="grid" id="fields"></div>
+ <h2><span id="slipTitle">Your slip (click to zoom)</span></h2>
+ <img id="thumb" alt="Uploaded slip">
+ <section id="docsBox"><h2>Your documents</h2><div id="list"></div><p class="note">Documents are saved only in this browser. On a shared computer, press Delete all when you finish.</p><button id="wipe">Delete all</button></section>
+ <p class="note">Unofficial summary, not issued by NTA. Check every detail against the original slip. Click any box to correct it.</p>
+</main>
+</div>
+<div id="zoom" hidden><button id="close">Close</button><img id="big" alt="Slip full view"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const FIELDS=[['app','Application number','Application\\s*(?:Number|No\\.?)'],['roll','Roll number','Roll\\s*(?:Number|No\\.?)'],
+['name',"Candidate’s name","Candidate.{0,3}s?\\s*Name"],['dob','Date of birth','Date\\s*of\\s*Birth'],
+['father',"Father’s name","Father.{0,3}s?\\s*Name"],['mother',"Mother’s name","Mother.{0,3}s?\\s*Name"],
+['gender','Gender','Gender'],['category','Category','Category'],['pwd','PwD / PwBD','PwD\\s*/?\\s*(?:PwBD)?'],
+['medium','Medium','Medium(?:\\s*of\\s*Question\\s*Paper)?'],['shift','Shift','Shift'],
+['report','Reporting time','Reporting(?:\\s*/\\s*Entry)?\\s*Time(?:\\s*at\\s*Cent(?:re|er))?'],['centre','Exam centre','(?:Test|Exam(?:ination)?)\\s*Cent(?:re|er)(?:\\s*(?:Name|Address))+']];
+$('#fields').innerHTML=FIELDS.map(([k,l])=>`<div><label for="f_${k}">${l}</label><input id="f_${k}" data-k="${k}"></div>`).join('');
+const STATES="ANDAMAN AND NICOBAR|ANDHRA PRADESH|ARUNACHAL PRADESH|ASSAM|BIHAR|CHANDIGARH|CHHATTISGARH|DADRA AND NAGAR HAVELI|DELHI|GOA|GUJARAT|HARYANA|HIMACHAL PRADESH|JAMMU AND KASHMIR|JHARKHAND|KARNATAKA|KERALA|LADAKH|LAKSHADWEEP|MADHYA PRADESH|MAHARASHTRA|MANIPUR|MEGHALAYA|MIZORAM|NAGALAND|ODISHA|PUDUCHERRY|PUNJAB|RAJASTHAN|SIKKIM|TAMIL NADU|TELANGANA|TRIPURA|UTTAR PRADESH|UTTARAKHAND|WEST BENGAL";
+let file,url;
+
+function parse(text){
+ const lines=text.split('\n').map(l=>l.trim()).filter(Boolean),d={};
+ for(const [k,,re] of FIELDS){
+  const r=new RegExp('^\\W*'+re+'\\s*[:|\\-]?\\s*(.*)$','i');
+  for(const l of lines){const m=l.match(r);if(m&&m[1]){d[k]=m[1].split(/\s{3,}|\|/)[0].trim();break}}
+ }
+ if(d.app)d.app=(d.app.replace(/\s/g,'').match(/\d{9,14}/)||[d.app])[0];
+ const h=lines.findIndex(l=>/City of Exam/i.test(l));
+ const near=h>=0?lines.slice(h+1,h+4):lines;
+ const dateRe=/\b(\d{2})[.\/-](\d{2})[.\/-](202[67])\b/;
+ const row=near.find(l=>dateRe.test(l))||lines.find(l=>dateRe.test(l))||'';
+ const dm=row.match(dateRe);
+ if(dm)d.date=new Date(dm[3],dm[2]-1,dm[1]).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+ const s=row.match(new RegExp('\\b('+STATES+')\\b','i'));
+ if(s){d.state=s[1].toUpperCase();d.city=row.slice(0,s.index).split(/\)|\||B\.?\s?Tech\.?|B\.?\s?Arch\.?|Planning/i).map(x=>x.trim()).filter(x=>/[a-z]{3}/i.test(x)).pop()}
+ return d;
+}
+
+async function readPdf(f){
+ const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+ const page=await pdf.getPage(1),vp=page.getViewport({scale:2.5});
+ const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+ await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+ const items=(await page.getTextContent()).items.filter(i=>i.str.trim())
+  .sort((a,b)=>b.transform[5]-a.transform[5]);
+ const rows=[];
+ for(const i of items){const last=rows[rows.length-1];
+  if(last&&Math.abs(last.y-i.transform[5])<4)last.i.push(i);else rows.push({y:i.transform[5],i:[i]})}
+ const text=rows.map(r=>{let end=null,s='';
+  for(const i of r.i.sort((a,b)=>a.transform[4]-b.transform[4])){
+   if(end!==null)s+=i.transform[4]-end>12?'    ':' ';
+   s+=i.str;end=i.transform[4]+i.width}
+  return s}).join('\n');
+ return {img:c.toDataURL('image/png'),text,canvas:c};
+}
+async function ocr(src){
+ $('#status').textContent='Reading text from the image, please wait…';
+ const w=await Tesseract.createWorker('eng');
+ await w.setParameters({tessedit_pageseg_mode:'6'});
+ const {data}=await w.recognize(src);await w.terminate();return data.text;
+}
+
+async function load(f){
+ if(!f)return;
+ if(shared){shared=false;clearCard()}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ document.querySelectorAll('[data-k]').forEach(i=>{i.readOnly=false;i.parentElement.hidden=false});
+ $('#thumb').hidden=$('#orig').hidden=$('#slipTitle').hidden=false; $('#status').textContent='Reading your slip…';
+ try{
+  let img,text='';
+  const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+  if(isPdf&&!window.pdfjsLib)throw new Error('lib');
+  if(isPdf){
+   const p=await readPdf(f);img=p.img;text=p.text;
+  }else{
+   img=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
+  }
+    if(text.length<50){try{text=await ocr(img)}catch(e){text=''}}
+  const d=parse(text),old=$('[data-k=app]').value;
+  let apply=true;
+  if(old&&d.app&&d.app!==old){apply=confirm('This document has a different application number. Replace the card with its details?');if(apply)clearCard()}
+  if(apply)document.querySelectorAll('[data-k]').forEach(i=>{if(d[i.dataset.k])i.value=d[i.dataset.k]});
+  docs.push({id:Date.now()+Math.random(),file:f,img});
+  show(docs[docs.length-1]);render();persist();
+  $('#status').textContent=!Object.keys(d).length?'Saved, but no details could be read. Type them in if needed.':apply?'Card updated. Please match the details with your document.':'Document saved. Card left unchanged.';
+ }catch(e){console.error(e);$('#status').textContent=e.message==='lib'?'A required component did not load. Check your internet and open this file in Chrome.':'Could not open this file. Use a PDF without a password, JPG or PNG.'}
+}
+let docs=[],shared=false;
+const loadAll=async l=>{for(const f of [...l])await load(f)};
+$('#file').onchange=async e=>{const l=[...e.target.files];e.target.value='';await loadAll(l)};
+const clearCard=()=>{document.querySelectorAll('[data-k]').forEach(i=>{i.value='';i.readOnly=false;i.parentElement.hidden=false});$('#thumb').hidden=$('#orig').hidden=$('#slipTitle').hidden=$('#docsBox').hidden=false};
+const open_=img=>{$('#big').src=img;$('#big').className='';$('#zoom').hidden=false};
+function show(d){file=d.file;$('#thumb').src=d.img;$('#card').hidden=$('#actions').hidden=false;$('#drop').hidden=true}
+function render(){
+ $('#list').replaceChildren(...docs.map(d=>{
+  const row=document.createElement('div');row.className='doc';
+  const im=new Image();im.src=d.img;im.alt='';im.onclick=()=>open_(d.img);
+  const n=document.createElement('b');n.textContent=d.file.name;
+  const btn=(t,fn)=>{const x=document.createElement('button');x.textContent=t;x.onclick=fn;return x};
+  row.append(im,n,btn('View',()=>{show(d);open_(d.img)}),btn('Download',()=>{const u=URL.createObjectURL(d.file);save(u,d.file.name)}),
+   btn('Remove',()=>{docs=docs.filter(x=>x!==d);if(docs.length)show(docs[docs.length-1]);else{$('#thumb').hidden=$('#orig').hidden=true}render();persist()}));
+  return row}))}
+const db=new Promise((ok,no)=>{try{const q=indexedDB.open('crbank',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});
+db.catch(()=>{});
+async function persist(){
+ if(shared)return;
+ const card={};document.querySelectorAll('[data-k]').forEach(i=>card[i.dataset.k]=i.value);
+ try{(await db).transaction('s','readwrite').objectStore('s').put({docs,card},'state')}catch(e){$('#status').textContent='This browser could not save your documents. They will be lost when you close the page.'}}
+async function restore(){
+ if(location.hash.length>1)return;
+ try{const q=(await db).transaction('s').objectStore('s').get('state');
+  q.onsuccess=()=>{const v=q.result;if(!v||shared||docs.length)return;
+   docs=v.docs;document.querySelectorAll('[data-k]').forEach(i=>i.value=v.card[i.dataset.k]||'');
+   if(docs.length){show(docs[docs.length-1]);render()}}}catch(e){}}
+$('#card').addEventListener('change',persist);
+$('#wipe').onclick=async()=>{if(!confirm('Delete all saved documents and card details?'))return;
+ try{(await db).transaction('s','readwrite').objectStore('s').delete('state')}catch(e){}
+ docs=[];render();clearCard();$('#card').hidden=$('#actions').hidden=true;$('#drop').hidden=false;$('#status').textContent='Everything deleted.'};
+$('#mini').onclick=()=>{
+ const v=k=>$('[data-k='+k+']').value||'—';
+ const rows=[['Name','name'],['Date of birth','dob'],['Category','category'],['Application number','app'],['Exam date','date'],['City','city']];
+ for(const x of [['Shift','shift'],['Reporting time','report'],['Exam centre','centre']])if(v(x[1])!=='—')rows.push(x);
+ const c=document.createElement('canvas');c.width=1080;c.height=260+rows.length*130;const g=c.getContext('2d');
+ g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#4338ca';g.fillRect(0,0,c.width,170);
+ g.fillStyle='#fff';g.font='800 54px Inter,sans-serif';g.fillText('CRBank',60,80);g.font='400 32px Inter,sans-serif';g.fillText('JEE (Main) 2027 summary (unofficial)',60,135);
+ rows.forEach(([l,k],i)=>{const y=230+i*130;g.fillStyle='#64748b';g.font='400 30px Inter,sans-serif';g.fillText(l,60,y);
+  g.fillStyle='#0f172a';g.font='800 46px Inter,sans-serif';g.fillText(v(k),60,y+58,960)});
+ save(c.toDataURL('image/png'),'crbank-mini-card.png')};
+
+addEventListener('dragover',e=>{e.preventDefault();$('#drop').classList.add('over')});
+addEventListener('drop',e=>{e.preventDefault();$('#drop').classList.remove('over');loadAll(e.dataTransfer.files)});
+const save=(href,name)=>{const a=document.createElement('a');a.href=href;a.download=name;a.click()};
+$('#orig').onclick=()=>{if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);save(url,file.name)};
+const snap=async()=>{
+ // html2canvas clips input text, so swap in plain text for the snapshot
+ return html2canvas($('#card'),{scale:2,onclone:doc=>doc.querySelectorAll('input[data-k]').forEach(i=>{
+  const v=doc.createElement('div');v.textContent=i.value||'—';v.style.cssText=i.style.cssText;
+  v.style.fontWeight=i.closest('.box')&&i.dataset.k!=='state'?'800':'600';
+  if(i.closest('.box'))v.style.fontSize=i.dataset.k==='state'?'14px':'26px';i.replaceWith(v)})})};
+$('#png').onclick=async()=>{try{save((await snap()).toDataURL('image/png'),'crbank-summary.png')}catch(e){console.error(e);$('#status').textContent='Could not create the image. Use Print / Save PDF instead.'}};
+const PRIVATE=['dob','father','mother','category','pwd'];
+$('#share').onclick=async()=>{
+ if(!window.html2canvas){$('#status').textContent='Image tool did not load. Check your internet.';return}
+ const c=await snap(),blob=await new Promise(ok=>c.toBlob(ok,'image/png'));
+ const f=new File([blob],'crbank-summary.png',{type:'image/png'});
+ if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'CRBank summary card'}).catch(()=>{});
+ else{save(c.toDataURL('image/png'),f.name);$('#status').textContent='Card downloaded. Attach it wherever you want to share it.'}};
+$('#link').onclick=async()=>{
+ if(!location.protocol.startsWith('http')){$('#status').textContent='Share links work only after this page is hosted online.';return}
+ const d={};document.querySelectorAll('[data-k]').forEach(i=>{if(i.value&&!PRIVATE.includes(i.dataset.k))d[i.dataset.k]=i.value});
+ const u=location.href.split('#')[0]+'#'+encodeURIComponent(JSON.stringify(d));
+ try{await navigator.clipboard.writeText(u);$('#status').textContent='Link copied. Anyone with it can see the details on the card.'}
+ catch(e){prompt('Copy this link',u)}};
+function openShared(){
+ if(location.hash.length<2)return;
+ try{
+  const d=JSON.parse(decodeURIComponent(location.hash.slice(1)));
+  document.querySelectorAll('[data-k]').forEach(i=>{i.value=d[i.dataset.k]||'';i.readOnly=true;if(!i.closest('.box'))i.parentElement.hidden=!i.value});
+  shared=true;$('#docsBox').hidden=true;
+  $('#card').hidden=$('#actions').hidden=false;$('#drop').hidden=$('#thumb').hidden=$('#orig').hidden=true;
+  $('#slipTitle').hidden=true;$('#status').textContent='Shared summary card (unofficial).';
+ }catch(e){$('#status').textContent='This share link is incomplete or broken.'}}
+openShared();restore();
+$('#thumb').onclick=$('#thumb').ondblclick=()=>{$('#big').className='';$('#zoom').hidden=false};
+$('#big').onclick=e=>e.target.classList.toggle('big');
+$('#close').onclick=()=>$('#zoom').hidden=true;
+addEventListener('hashchange',openShared);
+addEventListener('keydown',e=>{if(e.key==='Escape')$('#zoom').hidden=true});
+</script>
+</body>
+</html>
