@@ -27,7 +27,7 @@ input{width:100%;border:0;background:transparent;font:600 16px Inter,system-ui,s
 .box input{text-align:center;font-size:26px;font-weight:800}
 .grid{background:#f9fafc;border-radius:18px;padding:22px}
 .grid label{font-size:12px;color:#64748b}
-#thumb{display:block;max-width:100%;max-height:260px;margin:auto;border:2px solid #c7d2fe;border-radius:14px;cursor:zoom-in}
+#thumb{display:block;width:100%;margin:auto;border:2px solid #c7d2fe;border-radius:14px;cursor:zoom-in}
 .note{font-size:12px;color:#64748b;text-align:center;margin-top:20px}
 #zoom{position:fixed;inset:0;background:#020617ee;overflow:auto;z-index:9;padding:64px 12px 12px}
 #zoom img{display:block;margin:auto;max-width:100%;cursor:zoom-in;background:#fff}
@@ -112,7 +112,7 @@ function parse(text){
 
 async function readPdf(f){
  const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
- const page=await pdf.getPage(1),vp=page.getViewport({scale:2.5});
+ const page=await pdf.getPage(1),vp=page.getViewport({scale:4});
  const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
  await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
  const items=(await page.getTextContent()).items.filter(i=>i.str.trim())
@@ -128,7 +128,17 @@ async function readPdf(f){
    if(gap>12){cell={y:r.y,x0:x,t:''};cells.push(cell)}
    line+=sep+i.str;cell.t+=(gap>12?'':sep)+i.str;end=x+i.width;cell.x1=end}
   return line}).join('\n');
- return {img:c.toDataURL('image/png'),text,cells};
+ return {img:trim(c).toDataURL('image/png'),text,cells};
+}
+// cut the empty page margins so the slip fills the screen
+function trim(c){
+ const {width:w,height:h}=c,px=c.getContext('2d').getImageData(0,0,w,h).data;
+ let l=w,t=h,rt=0,b=0;
+ for(let y=0;y<h;y+=3)for(let x=0;x<w;x+=3){const i=(y*w+x)*4;if(px[i]+px[i+1]+px[i+2]<700){l=Math.min(l,x);rt=Math.max(rt,x);t=Math.min(t,y);b=Math.max(b,y)}}
+ if(rt<=l||b<=t)return c;
+ l=Math.max(0,l-30);t=Math.max(0,t-30);rt=Math.min(w,rt+30);b=Math.min(h,b+30);
+ const o=document.createElement('canvas');o.width=rt-l;o.height=b-t;o.getContext('2d').drawImage(c,l,t,o.width,o.height,0,0,o.width,o.height);
+ return o;
 }
 // value printed under a column header
 function under(cells,label){
@@ -164,8 +174,17 @@ async function load(f){
   const d=parse(text);
   const city=under(cells,'cityofexam'),state=under(cells,'stateofexam');
   if(city)d.city=city;if(state)d.state=state.toUpperCase();
-  // some PDFs hide part of the table from text reading, so read the picture too
-  if(text.length>=50&&isPdf&&(!d.city||!d.medium)){try{const o=parse(await ocr(img));for(const k in o)if(!d[k]&&o[k])d[k]=o[k]}catch(e){console.error(e)}}
+  // the picture gives missing fields and the correct spacing inside names
+  const names=['name','father','mother'];
+  if(text.length>=50&&isPdf&&(!d.city||!d.medium||names.some(k=>/\s/.test(d[k]||'')))){
+   try{const pic=await ocr(img),o=parse(pic);
+    for(const k in o)if(!d[k])d[k]=o[k];
+    for(const k of names){if(!d[k])continue;
+     const re=new RegExp(d[k].replace(/\s/g,'').split('').map(ch=>ch.replace(/[.*+?^${}()|[\]\\]/,'\\$&')).join('[ \\t]*'),'i'),m=pic.match(re);
+     const n=t=>t.trim().split(/\s+/).length;
+     if(m&&n(m[0])<n(d[k]))d[k]=m[0].trim().replace(/\s+/g,' ')}
+   }catch(e){console.error(e)}}
+  if(d.state){const flat=t=>t.replace(/\s/g,'').toUpperCase();d.state=STATES.split('|').find(x=>flat(x)===flat(d.state))||d.state}
   const old=$('[data-k=app]').value;
   let apply=true;
   if(old&&d.app&&d.app!==old){apply=confirm('This document has a different application number. Replace the card with its details?');if(apply)clearCard()}
