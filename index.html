@@ -31,8 +31,8 @@ input{width:100%;border:0;background:transparent;font:600 16px Inter,system-ui,s
 .note{font-size:12px;color:#64748b;text-align:center;margin-top:20px}
 #zoom{position:fixed;inset:0;background:#020617ee;overflow:auto;z-index:9;padding:64px 12px 12px}
 #zoom img{display:block;margin:auto;max-width:100%;cursor:zoom-in;background:#fff}
-#zoom img.big{max-width:none;width:220%;cursor:zoom-out}
-#close{position:fixed;top:12px;right:12px}
+#zoom img.big{cursor:zoom-out}
+#tools{position:fixed;top:12px;right:12px}
 .doc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid #e0e7ff;border-radius:14px;padding:8px;margin-bottom:8px}.doc img{width:64px;height:46px;object-fit:cover;cursor:zoom-in}.doc b{flex:1;min-width:120px;font-size:14px;overflow-wrap:anywhere}
 [hidden]{display:none!important}
 @media(max-width:560px){.two,.grid{grid-template-columns:1fr}#card{padding:18px}h1{font-size:27px}}
@@ -70,7 +70,7 @@ input{width:100%;border:0;background:transparent;font:600 16px Inter,system-ui,s
  <p class="note">Unofficial summary, not issued by NTA. Check every detail against the original slip. Click any box to correct it.</p>
 </main>
 </div>
-<div id="zoom" hidden><button id="close">Close</button><img id="big" alt="Slip full view"></div>
+<div id="zoom" hidden><div id="tools"><button id="out">−</button> <button id="in">+</button> <button id="close">Close</button></div><img id="big" alt="Slip full view"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
@@ -179,7 +179,7 @@ let docs=[],shared=false;
 const loadAll=async l=>{for(const f of [...l])await load(f)};
 $('#file').onchange=async e=>{const l=[...e.target.files];e.target.value='';await loadAll(l)};
 const clearCard=()=>{document.querySelectorAll('[data-k]').forEach(i=>{i.value='';i.readOnly=false;i.parentElement.hidden=false});$('#thumb').hidden=$('#orig').hidden=$('#slipTitle').hidden=$('#docsBox').hidden=false};
-const open_=img=>{$('#big').src=img;$('#big').className='';$('#zoom').hidden=false};
+const open_=img=>{$('#big').src=img;zoomTo(1);$('#zoom').hidden=false};
 function show(d){file=d.file;$('#thumb').src=d.img;$('#card').hidden=$('#actions').hidden=false;$('#drop').hidden=true}
 function render(){
  $('#list').replaceChildren(...docs.map(d=>{
@@ -233,8 +233,11 @@ $('#share').onclick=async()=>{
  if(!window.html2canvas){$('#status').textContent='Image tool did not load. Check your internet.';return}
  const c=await snap(),blob=await new Promise(ok=>c.toBlob(ok,'image/png'));
  const f=new File([blob],'crbank-summary.png',{type:'image/png'});
- if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'CRBank summary card'}).catch(()=>{});
- else{save(c.toDataURL('image/png'),f.name);$('#status').textContent='Card downloaded. Attach it wherever you want to share it.'}};
+ const files=file&&!shared?[f,file]:[f];
+ if(files.length>1&&!confirm('Your full slip (photo, date of birth and application number) will be shared too. Continue?'))return;
+ const fallback=()=>{files.forEach(x=>{const u=URL.createObjectURL(x);save(u,x.name)});$('#status').textContent='Card and slip downloaded. Attach both wherever you want to share them.'};
+ if(navigator.canShare&&navigator.canShare({files}))navigator.share({files,title:'CRBank summary card'}).catch(e=>{if(e.name!=='AbortError')fallback()});
+ else fallback()};
 $('#link').onclick=async()=>{
  if(!location.protocol.startsWith('http')){$('#status').textContent='Share links work only after this page is hosted online.';return}
  const d={};document.querySelectorAll('[data-k]').forEach(i=>{if(i.value&&!PRIVATE.includes(i.dataset.k))d[i.dataset.k]=i.value});
@@ -251,8 +254,11 @@ function openShared(){
   $('#slipTitle').hidden=true;$('#status').textContent='Shared summary card (unofficial).';
  }catch(e){$('#status').textContent='This share link is incomplete or broken.'}}
 openShared();restore();
-$('#thumb').onclick=$('#thumb').ondblclick=()=>{$('#big').className='';$('#zoom').hidden=false};
-$('#big').onclick=e=>e.target.classList.toggle('big');
+$('#thumb').onclick=$('#thumb').ondblclick=()=>{zoomTo(1);$('#zoom').hidden=false};
+let z=1;
+function zoomTo(n){z=Math.min(5,Math.max(1,n));const b=$('#big');b.style.maxWidth=z>1?'none':'';b.style.width=z>1?z*100+'%':'';b.classList.toggle('big',z>1)}
+$('#big').onclick=()=>zoomTo(z>1?1:2.5);
+$('#in').onclick=()=>zoomTo(z+.5);$('#out').onclick=()=>zoomTo(z-.5);
 $('#close').onclick=()=>$('#zoom').hidden=true;
 addEventListener('hashchange',openShared);
 addEventListener('keydown',e=>{if(e.key==='Escape')$('#zoom').hidden=true});
