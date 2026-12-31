@@ -101,8 +101,12 @@ function parse(text){
  const row=near.find(l=>dateRe.test(l))||lines.find(l=>dateRe.test(l))||'';
  const dm=row.match(dateRe);
  if(dm)d.date=new Date(dm[3],dm[2]-1,dm[1]).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
- const s=row.match(new RegExp('\\b('+STATES+')\\b','i'));
- if(s){d.state=s[1].toUpperCase();d.city=row.slice(0,s.index).split(/\)|\||B\.?\s?Tech\.?|B\.?\s?Arch\.?|Planning/i).map(x=>x.trim()).filter(x=>/[a-z]{3}/i.test(x)).pop()}
+ const loose=n=>n.replace(/ /g,'').split('').join('\\s*');
+ let st,line='',s=null;
+ for(const n of STATES.split('|')){const re=new RegExp('\\b'+loose(n)+'\\b','i');const l=re.test(row)?row:lines.find(x=>re.test(x));if(l){st=n;line=l;s=l.match(re);break}}
+ if(s){d.state=st;const row=line;d.city=row.slice(0,s.index).split(/\)|\||B\.?\s?Tech\.?|B\.?\s?Arch\.?|Planning/i).map(x=>x.trim()).filter(x=>/[a-z]{3}/i.test(x)).pop()}
+ const m=text.slice(Math.max(0,text.search(/M\s*e\s*d\s*i\s*u\s*m/i))).match(/\b(English|Hindi|Assamese|Bengali|Gujarati|Kannada|Malayalam|Marathi|Odia|Punjabi|Tamil|Telugu|Urdu)\b/i);
+ delete d.medium;if(m)d.medium=m[1];
  return d;
 }
 
@@ -116,12 +120,24 @@ async function readPdf(f){
  const rows=[];
  for(const i of items){const last=rows[rows.length-1];
   if(last&&Math.abs(last.y-i.transform[5])<4)last.i.push(i);else rows.push({y:i.transform[5],i:[i]})}
- const text=rows.map(r=>{let end=null,s='';
+ const cells=[];
+ const text=rows.map(r=>{let end=null,cell=null,line='';
   for(const i of r.i.sort((a,b)=>a.transform[4]-b.transform[4])){
-   if(end!==null)s+=i.transform[4]-end>12?'    ':' ';
-   s+=i.str;end=i.transform[4]+i.width}
-  return s}).join('\n');
- return {img:c.toDataURL('image/png'),text,canvas:c};
+   const x=i.transform[4],gap=end===null?99:x-end,h=Math.abs(i.transform[3])||8;
+   const sep=end===null?'':gap>12?'    ':gap>h*.18?' ':'';
+   if(gap>12){cell={y:r.y,x0:x,t:''};cells.push(cell)}
+   line+=sep+i.str;cell.t+=(gap>12?'':sep)+i.str;end=x+i.width;cell.x1=end}
+  return line}).join('\n');
+ return {img:c.toDataURL('image/png'),text,cells};
+}
+// value printed under a column header
+function under(cells,label){
+ const flat=t=>t.replace(/\s/g,'').toLowerCase(),h=cells.find(c=>flat(c.t).includes(label));
+ if(!h)return;
+ const mid=(h.x0+h.x1)/2;
+ const v=cells.filter(c=>c.y<h.y-4&&h.y-c.y<60&&Math.abs((c.x0+c.x1)/2-mid)<(h.x1-h.x0)/2+20&&!/exam|applied/i.test(c.t))
+  .sort((a,b)=>b.y-a.y)[0];
+ return v&&v.t.trim();
 }
 async function ocr(src){
  $('#status').textContent='Reading text from the image, please wait…';
@@ -136,16 +152,21 @@ async function load(f){
  document.querySelectorAll('[data-k]').forEach(i=>{i.readOnly=false;i.parentElement.hidden=false});
  $('#thumb').hidden=$('#orig').hidden=$('#slipTitle').hidden=false; $('#status').textContent='Reading your slip…';
  try{
-  let img,text='';
+  let img,text='',cells=[];
   const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
   if(isPdf&&!window.pdfjsLib)throw new Error('lib');
   if(isPdf){
-   const p=await readPdf(f);img=p.img;text=p.text;
+   const p=await readPdf(f);img=p.img;text=p.text;cells=p.cells;
   }else{
    img=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
   }
     if(text.length<50){try{text=await ocr(img)}catch(e){text=''}}
-  const d=parse(text),old=$('[data-k=app]').value;
+  const d=parse(text);
+  const city=under(cells,'cityofexam'),state=under(cells,'stateofexam');
+  if(city)d.city=city;if(state)d.state=state.toUpperCase();
+  // some PDFs hide part of the table from text reading, so read the picture too
+  if(text.length>=50&&isPdf&&(!d.city||!d.medium)){try{const o=parse(await ocr(img));for(const k in o)if(!d[k]&&o[k])d[k]=o[k]}catch(e){console.error(e)}}
+  const old=$('[data-k=app]').value;
   let apply=true;
   if(old&&d.app&&d.app!==old){apply=confirm('This document has a different application number. Replace the card with its details?');if(apply)clearCard()}
   if(apply)document.querySelectorAll('[data-k]').forEach(i=>{if(d[i.dataset.k])i.value=d[i.dataset.k]});
